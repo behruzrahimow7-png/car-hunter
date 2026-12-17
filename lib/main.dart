@@ -1,3 +1,4 @@
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -51,24 +52,25 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _index = 0;
 
-  static const List<Widget> _pages = [
-    HomeScreen(),
-    ScannerScreen(),
-    GarageScreen(),
-    LeaderboardScreen(),
-    ProfileScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _index, children: _pages),
+        child: IndexedStack(
+          index: _index,
+          children: [
+            HomeScreen(onStartScanning: () => setState(() => _index = 1)),
+            const ScannerScreen(),
+            const GarageScreen(),
+            const LeaderboardScreen(),
+            const ProfileScreen(),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         height: 70,
         backgroundColor: const Color(0xFF101313),
-        indicatorColor: _accent.withOpacity(0.15),
+        indicatorColor: _accent.withValues(alpha: 0.15),
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: const [
@@ -104,7 +106,9 @@ class _MainNavigationState extends State<MainNavigation> {
 }
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.onStartScanning});
+
+  final VoidCallback onStartScanning;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +138,7 @@ class HomeScreen extends StatelessWidget {
           title: 'START SCANNING',
           subtitle: 'Discover a car around you',
           icon: Icons.center_focus_strong,
-          onTap: () => _goToTab(context, 1),
+          onTap: onStartScanning,
         ),
         const SizedBox(height: 30),
         const _SectionHeading(title: 'YOUR HUNT', trailing: 'SEASON 01'),
@@ -184,10 +188,6 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-void _goToTab(BuildContext context, int index) {
-  final state = context.findAncestorStateOfType<_MainNavigationState>();
-  state?.setState(() => state._index = index);
-}
 
 class _TopBar extends StatelessWidget {
   const _TopBar();
@@ -235,7 +235,7 @@ class _StatsCard extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,7 +350,7 @@ class _MetricCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.06)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -401,15 +401,126 @@ class _HowStep extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class ScannerScreen extends StatelessWidget {
+  class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
 
   @override
+  State<ScannerScreen> createState() => _ScannerScreenState();
+}
+
+class _ScannerScreenState extends State<ScannerScreen>
+    with WidgetsBindingObserver {
+  CameraController? _controller;
+  bool _loading = true;
+  bool _capturing = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initializeCamera();
+  }
+
+  Future<void> _initializeCamera() async {
+    if (_controller != null || !mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) {
+        throw CameraException('NoCamera', 'No camera was found.');
+      }
+      final camera = cameras.firstWhere(
+        (item) => item.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+      final controller = CameraController(
+        camera,
+        ResolutionPreset.high,
+        enableAudio: false,
+      );
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _controller = controller;
+        _loading = false;
+      });
+    } on CameraException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = _cameraErrorMessage(error);
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Camera could not start. Check camera permissions.';
+        _loading = false;
+      });
+    }
+  }
+
+  String _cameraErrorMessage(CameraException error) {
+    if (error.code.contains('Denied')) {
+      return 'Camera permission is blocked. Allow camera access in browser or device settings.';
+    }
+    if (error.code == 'NoCamera') return 'No camera was found on this device.';
+    return error.description ?? 'Camera error: ${error.code}';
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _controller;
+    if (controller == null) return;
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      _controller = null;
+      controller.dispose();
+    } else if (state == AppLifecycleState.resumed) {
+      _initializeCamera();
+    }
+  }
+
+  Future<void> _captureFrame() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized || _capturing) {
+      return;
+    }
+    setState(() => _capturing = true);
+    try {
+      await controller.takePicture();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Frame captured. Vehicle recognition comes next.'),
+        ),
+      );
+    } on CameraException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_cameraErrorMessage(error))),
+      );
+    } finally {
+      if (mounted) setState(() => _capturing = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = _controller;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
       child: Column(
@@ -418,65 +529,115 @@ class ScannerScreen extends StatelessWidget {
           const _PageHeader(title: 'SCANNER', subtitle: 'Find your next car.'),
           const SizedBox(height: 22),
           Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Container(
+                width: double.infinity,
                 color: const Color(0xFF101414),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  const Icon(Icons.directions_car_filled_outlined, size: 112, color: Color(0xFF303A34)),
-                  Positioned(
-                    top: 22,
-                    left: 22,
-                    child: _corner(),
-                  ),
-                  Positioned(
-                    top: 22,
-                    right: 22,
-                    child: Transform.rotate(angle: 1.5708, child: _corner()),
-                  ),
-                  Positioned(
-                    bottom: 22,
-                    left: 22,
-                    child: Transform.rotate(angle: -1.5708, child: _corner()),
-                  ),
-                  Positioned(
-                    bottom: 22,
-                    right: 22,
-                    child: Transform.rotate(angle: 3.14159, child: _corner()),
-                  ),
-                  Positioned(
-                    bottom: 62,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(color: Colors.black.withOpacity(0.55), borderRadius: BorderRadius.circular(30)),
-                      child: const Text('CAMERA MODULE COMING NEXT', style: TextStyle(color: _accent, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (controller != null && controller.value.isInitialized)
+                      CameraPreview(controller)
+                    else
+                      Center(
+                        child: _loading
+                            ? const CircularProgressIndicator(color: _accent)
+                            : Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.no_photography_outlined,
+                                        size: 54, color: Color(0xFF68736B)),
+                                    const SizedBox(height: 14),
+                                    Text(
+                                      _error ?? 'Camera is unavailable.',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                          color: Colors.white70, fontSize: 13),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    OutlinedButton(
+                                      onPressed: _initializeCamera,
+                                      child: const Text('TRY AGAIN'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                      ),
+                    if (controller != null && controller.value.isInitialized)
+                      IgnorePointer(
+                        child: Center(
+                          child: Container(
+                            width: 230,
+                            height: 150,
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                  color: _accent.withValues(alpha: 0.9),
+                                  width: 1.5),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      top: 16,
+                      left: 16,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.circle, color: _accent, size: 7),
+                            SizedBox(width: 7),
+                            Text('LIVE CAMERA',
+                                style: TextStyle(
+                                    fontSize: 10,
+                                    letterSpacing: 1.1,
+                                    fontWeight: FontWeight.w800)),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
           const SizedBox(height: 18),
-          const Text('Point your camera at a vehicle', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('Point your camera at a vehicle',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          const Text('CAR HUNTER will identify the make, model and generation. Gallery uploads will not be supported.', style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
+          const Text(
+            'Live camera only. Gallery uploads are disabled. Recognition and point validation will be connected next.',
+            style: TextStyle(color: _muted, fontSize: 13, height: 1.45),
+          ),
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Live camera integration is the next development step.')),
-              ),
-              icon: const Icon(Icons.camera_alt_outlined),
-              label: const Text('OPEN CAMERA'),
+              onPressed: controller != null && !_capturing
+                  ? _captureFrame
+                  : null,
+              icon: _capturing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.black),
+                    )
+                  : const Icon(Icons.center_focus_strong),
+              label: Text(_capturing ? 'CAPTURING...' : 'SCAN VEHICLE'),
               style: FilledButton.styleFrom(
                 backgroundColor: _accent,
                 foregroundColor: Colors.black,
+                disabledBackgroundColor: _surfaceLight,
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
             ),
@@ -485,16 +646,9 @@ class ScannerScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _corner() {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: _accent, width: 3),
-          left: BorderSide(color: _accent, width: 3),
-        ),
+
       ),
     );
   }
@@ -611,7 +765,7 @@ class ProfileScreen extends StatelessWidget {
                 Container(
                   width: 82,
                   height: 82,
-                  decoration: BoxDecoration(color: _surfaceLight, borderRadius: BorderRadius.circular(26), border: Border.all(color: _accent.withOpacity(0.35))),
+                  decoration: BoxDecoration(color: _surfaceLight, borderRadius: BorderRadius.circular(26), border: Border.all(color: _accent.withValues(alpha: 0.35))),
                   child: const Icon(Icons.person_outline, size: 42, color: _accent),
                 ),
                 const SizedBox(height: 14),
