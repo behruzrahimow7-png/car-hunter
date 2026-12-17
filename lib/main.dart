@@ -1,4 +1,9 @@
+// The current Flutter stable channel marks Material's legacy import as deprecated.
+// Keep Material widgets while the upstream migration settles.
+// ignore_for_file: deprecated_member_use
+
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 const _bg = Color(0xFF080909);
@@ -159,7 +164,8 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _startCamera();
+    // Browsers, especially iOS Safari, are more reliable when camera access
+    // starts only after an explicit tap by the user.
   }
 
   Future<void> _startCamera() async {
@@ -172,7 +178,7 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
         (camera) => camera.lensDirection == CameraLensDirection.back,
         orElse: () => devices.first,
       );
-      final controller = CameraController(selected, ResolutionPreset.high, enableAudio: false);
+      final controller = CameraController(selected, ResolutionPreset.medium, enableAudio: false);
       await controller.initialize();
       if (!mounted) {
         await controller.dispose();
@@ -198,6 +204,9 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Browser lifecycle transitions can report inactive while a permission
+    // prompt is open. Do not tear down the web stream during that transition.
+    if (kIsWeb) return;
     final current = _camera;
     if (current == null) return;
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
@@ -267,11 +276,19 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
                   : Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.no_photography_outlined, size: 52, color: _muted),
+                        Icon(_error == null ? Icons.camera_alt_outlined : Icons.no_photography_outlined, size: 52, color: _muted),
                         const SizedBox(height: 14),
-                        Text(_error ?? 'Camera is unavailable.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+                        Text(
+                          _error ?? 'Camera is not running yet. Tap below to allow camera access.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white70),
+                        ),
                         const SizedBox(height: 14),
-                        OutlinedButton(onPressed: _startCamera, child: const Text('TRY AGAIN')),
+                        FilledButton(
+                          onPressed: _startCamera,
+                          style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.black),
+                          child: Text(_error == null ? 'OPEN CAMERA' : 'TRY AGAIN'),
+                        ),
                       ]),
                     )),
                 if (ready) IgnorePointer(child: Center(child: Container(
