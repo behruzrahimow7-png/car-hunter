@@ -1,15 +1,12 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const CarHunterApp());
-}
+const _bg = Color(0xFF080909);
+const _surface = Color(0xFF131616);
+const _accent = Color(0xFFD7FF64);
+const _muted = Color(0xFF858C88);
 
-const Color _background = Color(0xFF080909);
-const Color _surface = Color(0xFF131616);
-const Color _surfaceLight = Color(0xFF1B2020);
-const Color _accent = Color(0xFFD7FF64);
-const Color _muted = Color(0xFF858C88);
+void main() => runApp(const CarHunterApp());
 
 class CarHunterApp extends StatelessWidget {
   const CarHunterApp({super.key});
@@ -22,20 +19,8 @@ class CarHunterApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: _background,
-        colorScheme: const ColorScheme.dark(
-          primary: _accent,
-          secondary: _accent,
-          surface: _surface,
-          onPrimary: Colors.black,
-          onSurface: Colors.white,
-        ),
-        fontFamily: 'Roboto',
-        appBarTheme: const AppBarTheme(
-          backgroundColor: _background,
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
+        scaffoldBackgroundColor: _bg,
+        colorScheme: const ColorScheme.dark(primary: _accent, surface: _surface),
       ),
       home: const MainNavigation(),
     );
@@ -50,55 +35,30 @@ class MainNavigation extends StatefulWidget {
 }
 
 class _MainNavigationState extends State<MainNavigation> {
-  int _index = 0;
+  int index = 0;
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      HomeScreen(onScan: () => setState(() => index = 1)),
+      const ScannerScreen(),
+      const SimplePage(title: 'YOUR GARAGE', subtitle: 'Your discovered cars will appear here.', icon: Icons.garage_outlined),
+      const SimplePage(title: 'LEADERBOARD', subtitle: 'Global rankings will be enabled with online accounts.', icon: Icons.leaderboard_outlined),
+      const SimplePage(title: 'PROFILE', subtitle: 'Guest hunter · Account system is coming next.', icon: Icons.person_outline),
+    ];
     return Scaffold(
-      body: SafeArea(
-        child: IndexedStack(
-          index: _index,
-          children: [
-            HomeScreen(onStartScanning: () => setState(() => _index = 1)),
-            const ScannerScreen(),
-            const GarageScreen(),
-            const LeaderboardScreen(),
-            const ProfileScreen(),
-          ],
-        ),
-      ),
+      body: SafeArea(child: IndexedStack(index: index, children: pages)),
       bottomNavigationBar: NavigationBar(
-        height: 70,
+        selectedIndex: index,
+        onDestinationSelected: (value) => setState(() => index = value),
         backgroundColor: const Color(0xFF101313),
-        indicatorColor: _accent.withValues(alpha: 0.15),
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        indicatorColor: _accent.withValues(alpha: .15),
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded, color: _accent),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.center_focus_weak_outlined),
-            selectedIcon: Icon(Icons.center_focus_strong, color: _accent),
-            label: 'Scanner',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.directions_car_outlined),
-            selectedIcon: Icon(Icons.directions_car, color: _accent),
-            label: 'Garage',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.leaderboard_outlined),
-            selectedIcon: Icon(Icons.leaderboard, color: _accent),
-            label: 'Ranks',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person, color: _accent),
-            label: 'Profile',
-          ),
+          NavigationDestination(icon: Icon(Icons.grid_view_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.center_focus_weak), label: 'Scanner'),
+          NavigationDestination(icon: Icon(Icons.directions_car_outlined), label: 'Garage'),
+          NavigationDestination(icon: Icon(Icons.leaderboard_outlined), label: 'Ranks'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
         ],
       ),
     );
@@ -106,406 +66,171 @@ class _MainNavigationState extends State<MainNavigation> {
 }
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onStartScanning});
-
-  final VoidCallback onStartScanning;
+  const HomeScreen({super.key, required this.onScan});
+  final VoidCallback onScan;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      padding: const EdgeInsets.all(22),
       children: [
-        const _TopBar(),
-        const SizedBox(height: 30),
-        const Text(
-          'THE STREETS\nARE YOUR HUNT.',
-          style: TextStyle(
-            fontSize: 35,
-            height: 1.02,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -1.4,
-          ),
-        ),
+        const Row(children: [
+          Icon(Icons.route, color: _accent, size: 28),
+          SizedBox(width: 10),
+          Text('CAR HUNTER', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 2)),
+        ]),
+        const SizedBox(height: 34),
+        const Text('THE STREETS\nARE YOUR HUNT.', style: TextStyle(fontSize: 36, height: 1.02, fontWeight: FontWeight.w900, letterSpacing: -1.3)),
         const SizedBox(height: 12),
-        const Text(
-          'Find cars. Build your collection. Climb the ranks.',
-          style: TextStyle(color: _muted, fontSize: 14),
+        const Text('Find cars. Build your collection. Climb the ranks.', style: TextStyle(color: _muted)),
+        const SizedBox(height: 28),
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(colors: [Color(0xFF202824), Color(0xFF121716)]),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('YOUR TOTAL SCORE', style: TextStyle(color: _muted, fontSize: 11, letterSpacing: 1.5)),
+            SizedBox(height: 8),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('0', style: TextStyle(fontSize: 50, fontWeight: FontWeight.w900)),
+              SizedBox(width: 9),
+              Padding(padding: EdgeInsets.only(bottom: 9), child: Text('PTS', style: TextStyle(color: _accent, fontWeight: FontWeight.w900))),
+            ]),
+            Text('Your collection starts with the first scan.', style: TextStyle(color: _muted, fontSize: 12)),
+          ]),
         ),
-        const SizedBox(height: 26),
-        const _StatsCard(),
         const SizedBox(height: 18),
-        _PrimaryAction(
-          title: 'START SCANNING',
-          subtitle: 'Discover a car around you',
-          icon: Icons.center_focus_strong,
-          onTap: onStartScanning,
+        FilledButton.icon(
+          onPressed: onScan,
+          icon: const Icon(Icons.center_focus_strong),
+          label: const Text('START SCANNING'),
+          style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 17)),
         ),
         const SizedBox(height: 30),
-        const _SectionHeading(title: 'YOUR HUNT', trailing: 'SEASON 01'),
-        const SizedBox(height: 14),
-        const Row(
-          children: [
-            Expanded(
-              child: _MetricCard(
-                icon: Icons.directions_car_outlined,
-                value: '0',
-                label: 'CARS FOUND',
-              ),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: _MetricCard(
-                icon: Icons.bolt,
-                value: '0',
-                label: 'POINTS EARNED',
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        const _SectionHeading(title: 'HOW IT WORKS'),
-        const SizedBox(height: 14),
-        const _HowStep(
-          number: '01',
-          title: 'Spot a car',
-          description: 'Find a real car out in the world.',
-          icon: Icons.visibility_outlined,
-        ),
-        const _HowStep(
-          number: '02',
-          title: 'Scan it',
-          description: 'Use the in-app camera to identify it.',
-          icon: Icons.camera_alt_outlined,
-        ),
-        const _HowStep(
-          number: '03',
-          title: 'Collect points',
-          description: 'Add new cars to your personal garage.',
-          icon: Icons.workspace_premium_outlined,
-        ),
+        const Text('HOW IT WORKS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+        const SizedBox(height: 16),
+        const _Step(number: '01', title: 'Spot a car', detail: 'Find a real car out in the world.'),
+        const _Step(number: '02', title: 'Scan it', detail: 'Use the in-app camera.'),
+        const _Step(number: '03', title: 'Collect points', detail: 'Verified discoveries will join your garage.'),
       ],
     );
   }
 }
 
-
-class _TopBar extends StatelessWidget {
-  const _TopBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: _accent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(Icons.route_rounded, color: Colors.black, size: 22),
-        ),
-        const SizedBox(width: 10),
-        const Text(
-          'CAR HUNTER',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.8),
-        ),
-        const Spacer(),
-        IconButton(
-          onPressed: () {},
-          icon: const Icon(Icons.notifications_none_rounded, color: Colors.white70),
-          tooltip: 'Notifications',
-        ),
-      ],
-    );
-  }
-}
-
-class _StatsCard extends StatelessWidget {
-  const _StatsCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF202824), Color(0xFF121716)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('YOUR TOTAL SCORE', style: TextStyle(color: _muted, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          const Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('0', style: TextStyle(fontSize: 48, height: 1, fontWeight: FontWeight.w900, letterSpacing: -2)),
-              SizedBox(width: 9),
-              Padding(
-                padding: EdgeInsets.only(bottom: 5),
-                child: Text('PTS', style: TextStyle(color: _accent, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: const LinearProgressIndicator(
-              value: 0,
-              minHeight: 5,
-              backgroundColor: Color(0xFF343B37),
-              valueColor: AlwaysStoppedAnimation(_accent),
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text('Your collection starts with the first scan.', style: TextStyle(color: _muted, fontSize: 12)),
-        ],
-      ),
-    );
-  }
-}
-
-class _PrimaryAction extends StatelessWidget {
-  const _PrimaryAction({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: _accent,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
-          child: Row(
-            children: [
-              Icon(icon, color: Colors.black, size: 28),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
-                    const SizedBox(height: 3),
-                    Text(subtitle, style: const TextStyle(color: Color(0xFF343D2A), fontSize: 12)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.arrow_forward_rounded, color: Colors.black),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, this.trailing});
-
-  final String title;
-  final String? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-        const Spacer(),
-        if (trailing != null)
-          Text(trailing!, style: const TextStyle(color: _muted, fontSize: 10, letterSpacing: 1.2)),
-      ],
-    );
-  }
-}
-
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.icon, required this.value, required this.label});
-
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: _accent, size: 20),
-          const SizedBox(height: 14),
-          Text(value, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 3),
-          Text(label, style: const TextStyle(color: _muted, fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
-}
-
-class _HowStep extends StatelessWidget {
-  const _HowStep({required this.number, required this.title, required this.description, required this.icon});
-
+class _Step extends StatelessWidget {
+  const _Step({required this.number, required this.title, required this.detail});
   final String number;
   final String title;
-  final String description;
-  final IconData icon;
+  final String detail;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Text(number, style: const TextStyle(color: _accent, fontWeight: FontWeight.w900, fontSize: 12)),
-          const SizedBox(width: 14),
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(color: _surfaceLight, borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: Colors.white70, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                const SizedBox(height: 3),
-                Text(description, style: const TextStyle(color: _muted, fontSize: 12)),
-              ],
-            ),
-          ),
-        ],
-      ),
-  class ScannerScreen extends StatefulWidget {
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Row(children: [
+      Text(number, style: const TextStyle(color: _accent, fontWeight: FontWeight.w900)),
+      const SizedBox(width: 16),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 3),
+        Text(detail, style: const TextStyle(color: _muted, fontSize: 12)),
+      ])),
+    ]),
+  );
+}
+
+class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
 
   @override
   State<ScannerScreen> createState() => _ScannerScreenState();
 }
 
-class _ScannerScreenState extends State<ScannerScreen>
-    with WidgetsBindingObserver {
-  CameraController? _controller;
+class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserver {
+  CameraController? _camera;
   bool _loading = true;
   bool _capturing = false;
   String? _error;
+  String? _lastCapture;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _initializeCamera();
+    _startCamera();
   }
 
-  Future<void> _initializeCamera() async {
-    if (_controller != null || !mounted) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _startCamera() async {
+    if (!mounted || _camera != null) return;
+    setState(() { _loading = true; _error = null; });
     try {
-      final cameras = await availableCameras();
-      if (cameras.isEmpty) {
-        throw CameraException('NoCamera', 'No camera was found.');
-      }
-      final camera = cameras.firstWhere(
-        (item) => item.lensDirection == CameraLensDirection.back,
-        orElse: () => cameras.first,
+      final devices = await availableCameras();
+      if (devices.isEmpty) throw CameraException('NoCamera', 'No camera detected.');
+      final selected = devices.firstWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.back,
+        orElse: () => devices.first,
       );
-      final controller = CameraController(
-        camera,
-        ResolutionPreset.high,
-        enableAudio: false,
-      );
+      final controller = CameraController(selected, ResolutionPreset.high, enableAudio: false);
       await controller.initialize();
       if (!mounted) {
         await controller.dispose();
         return;
       }
-      setState(() {
-        _controller = controller;
-        _loading = false;
-      });
+      setState(() { _camera = controller; _loading = false; });
     } on CameraException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _error = _cameraErrorMessage(error);
-        _loading = false;
-      });
-    } catch (_) {
+      setState(() { _error = _friendlyError(error); _loading = false; });
+    } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _error = 'Camera could not start. Check camera permissions.';
-        _loading = false;
-      });
+      setState(() { _error = 'Could not start camera: $error'; _loading = false; });
     }
   }
 
-  String _cameraErrorMessage(CameraException error) {
-    if (error.code.contains('Denied')) {
-      return 'Camera permission is blocked. Allow camera access in browser or device settings.';
+  String _friendlyError(CameraException error) {
+    if (error.code.toLowerCase().contains('denied')) {
+      return 'Camera permission is blocked. Allow camera access in your browser settings, then retry.';
     }
-    if (error.code == 'NoCamera') return 'No camera was found on this device.';
+    if (error.code == 'NoCamera') return 'No camera was detected on this device.';
     return error.description ?? 'Camera error: ${error.code}';
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final controller = _controller;
-    if (controller == null) return;
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) {
-      _controller = null;
-      controller.dispose();
+    final current = _camera;
+    if (current == null) return;
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      _camera = null;
+      current.dispose();
     } else if (state == AppLifecycleState.resumed) {
-      _initializeCamera();
+      _startCamera();
     }
   }
 
-  Future<void> _captureFrame() async {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized || _capturing) {
-      return;
-    }
+  Future<void> _scan() async {
+    final camera = _camera;
+    if (camera == null || !camera.value.isInitialized || _capturing) return;
     setState(() => _capturing = true);
     try {
-      await controller.takePicture();
+      final image = await camera.takePicture();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Frame captured. Vehicle recognition comes next.'),
+      setState(() => _lastCapture = image.path);
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: const Color(0xFF171C19),
+          title: const Text('FRAME CAPTURED'),
+          content: const Text(
+            'The camera module is working. Vehicle recognition is not active yet: CAR HUNTER still needs its trained make/model recognition model. No points were added, so the app will not invent a result.',
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('GOT IT'))],
         ),
       );
     } on CameraException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_cameraErrorMessage(error))),
-      );
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Capture failed: $error')));
     } finally {
       if (mounted) setState(() => _capturing = false);
     }
@@ -514,329 +239,98 @@ class _ScannerScreenState extends State<ScannerScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller?.dispose();
+    _camera?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = _controller;
+    final camera = _camera;
+    final ready = camera != null && camera.value.isInitialized;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _PageHeader(title: 'SCANNER', subtitle: 'Find your next car.'),
-          const SizedBox(height: 22),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Container(
-                width: double.infinity,
-                color: const Color(0xFF101414),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (controller != null && controller.value.isInitialized)
-                      CameraPreview(controller)
-                    else
-                      Center(
-                        child: _loading
-                            ? const CircularProgressIndicator(color: _accent)
-                            : Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.no_photography_outlined,
-                                        size: 54, color: Color(0xFF68736B)),
-                                    const SizedBox(height: 14),
-                                    Text(
-                                      _error ?? 'Camera is unavailable.',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                          color: Colors.white70, fontSize: 13),
-                                    ),
-                                    const SizedBox(height: 14),
-                                    OutlinedButton(
-                                      onPressed: _initializeCamera,
-                                      child: const Text('TRY AGAIN'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                      ),
-                    if (controller != null && controller.value.isInitialized)
-                      IgnorePointer(
-                        child: Center(
-                          child: Container(
-                            width: 230,
-                            height: 150,
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                  color: _accent.withValues(alpha: 0.9),
-                                  width: 1.5),
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      top: 16,
-                      left: 16,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.circle, color: _accent, size: 7),
-                            SizedBox(width: 7),
-                            Text('LIVE CAMERA',
-                                style: TextStyle(
-                                    fontSize: 10,
-                                    letterSpacing: 1.1,
-                                    fontWeight: FontWeight.w800)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('SCANNER', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        const Text('Find your next car.', style: TextStyle(color: _muted)),
+        const SizedBox(height: 20),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Container(
+              width: double.infinity,
+              color: const Color(0xFF101414),
+              child: Stack(fit: StackFit.expand, children: [
+                if (ready) CameraPreview(camera)
+                else Center(child: _loading
+                  ? const CircularProgressIndicator(color: _accent)
+                  : Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.no_photography_outlined, size: 52, color: _muted),
+                        const SizedBox(height: 14),
+                        Text(_error ?? 'Camera is unavailable.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+                        const SizedBox(height: 14),
+                        OutlinedButton(onPressed: _startCamera, child: const Text('TRY AGAIN')),
+                      ]),
+                    )),
+                if (ready) IgnorePointer(child: Center(child: Container(
+                  width: 230, height: 150,
+                  decoration: BoxDecoration(border: Border.all(color: _accent, width: 1.5), borderRadius: BorderRadius.circular(18)),
+                ))),
+                Positioned(top: 15, left: 15, child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .65), borderRadius: BorderRadius.circular(20)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.circle, color: _accent, size: 7),
+                    SizedBox(width: 7),
+                    Text('LIVE CAMERA', style: TextStyle(fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.w800)),
+                  ]),
+                )),
+              ]),
             ),
           ),
-          const SizedBox(height: 18),
-          const Text('Point your camera at a vehicle',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          const Text(
-            'Live camera only. Gallery uploads are disabled. Recognition and point validation will be connected next.',
-            style: TextStyle(color: _muted, fontSize: 13, height: 1.45),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: controller != null && !_capturing
-                  ? _captureFrame
-                  : null,
-              icon: _capturing
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.black),
-                    )
-                  : const Icon(Icons.center_focus_strong),
-              label: Text(_capturing ? 'CAPTURING...' : 'SCAN VEHICLE'),
-              style: FilledButton.styleFrom(
-                backgroundColor: _accent,
-                foregroundColor: Colors.black,
-                disabledBackgroundColor: _surfaceLight,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-          ),
+        ),
+        const SizedBox(height: 16),
+        const Text('Point your camera at a vehicle', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        const Text('Live camera only. Gallery uploads are disabled. Recognition will be added after the vehicle model is connected.', style: TextStyle(color: _muted, fontSize: 12, height: 1.45)),
+        if (_lastCapture != null) ...[
+          const SizedBox(height: 7),
+          const Text('Last frame captured in this session.', style: TextStyle(color: _accent, fontSize: 11)),
         ],
-      ),
+        const SizedBox(height: 14),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: ready && !_capturing ? _scan : null,
+          icon: _capturing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black)) : const Icon(Icons.center_focus_strong),
+          label: Text(_capturing ? 'CAPTURING...' : 'SCAN VEHICLE'),
+          style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 16)),
+        )),
+      ]),
     );
   }
 }
 
-
-      ),
-    );
-  }
-}
-
-class GarageScreen extends StatelessWidget {
-  const GarageScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _PageHeader(title: 'YOUR GARAGE', subtitle: 'Every discovery lives here.'),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(18)),
-            child: const Row(
-              children: [
-                Expanded(child: _GarageStat(value: '0', label: 'TOTAL CARS')),
-                Expanded(child: _GarageStat(value: '0', label: 'RARE FINDS')),
-                Expanded(child: _GarageStat(value: '0', label: 'POINTS')),
-              ],
-            ),
-          ),
-          const Spacer(),
-          const Center(
-            child: Column(
-              children: [
-                Icon(Icons.garage_outlined, size: 64, color: Color(0xFF414A45)),
-                SizedBox(height: 16),
-                Text('YOUR GARAGE IS EMPTY', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                SizedBox(height: 7),
-                Text('Your first scanned car will appear here.', style: TextStyle(color: _muted, fontSize: 12)),
-              ],
-            ),
-          ),
-          const Spacer(),
-        ],
-      ),
-    );
-  }
-}
-
-class _GarageStat extends StatelessWidget {
-  const _GarageStat({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: _muted, fontSize: 9, letterSpacing: 0.8, fontWeight: FontWeight.w700)),
-      ],
-    );
-  }
-}
-
-class LeaderboardScreen extends StatelessWidget {
-  const LeaderboardScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _PageHeader(title: 'LEADERBOARD', subtitle: 'The best hunters this season.'),
-          const SizedBox(height: 24),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(18)),
-            child: const Column(
-              children: [
-                Icon(Icons.emoji_events_outlined, color: _accent, size: 42),
-                SizedBox(height: 12),
-                Text('RANKINGS NOT LIVE YET', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-                SizedBox(height: 6),
-                Text('A global leaderboard will appear when accounts and cloud sync are connected.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _PageHeader(title: 'PROFILE', subtitle: 'Your hunter identity.'),
-          const SizedBox(height: 28),
-          Center(
-            child: Column(
-              children: [
-                Container(
-                  width: 82,
-                  height: 82,
-                  decoration: BoxDecoration(color: _surfaceLight, borderRadius: BorderRadius.circular(26), border: Border.all(color: _accent.withValues(alpha: 0.35))),
-                  child: const Icon(Icons.person_outline, size: 42, color: _accent),
-                ),
-                const SizedBox(height: 14),
-                const Text('GUEST HUNTER', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 1)),
-                const SizedBox(height: 5),
-                const Text('Create an account to keep your garage safe.', style: TextStyle(color: _muted, fontSize: 12)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 30),
-          _ProfileTile(icon: Icons.login_rounded, title: 'Sign in / Create account', onTap: () => _showComingSoon(context)),
-          _ProfileTile(icon: Icons.settings_outlined, title: 'Settings', onTap: () => _showComingSoon(context)),
-          _ProfileTile(icon: Icons.shield_outlined, title: 'Privacy & safety', onTap: () => _showComingSoon(context)),
-          _ProfileTile(icon: Icons.info_outline, title: 'About CAR HUNTER', onTap: () => _showAbout(context)),
-          const Spacer(),
-          const Center(child: Text('CAR HUNTER  •  EARLY BUILD', style: TextStyle(color: Color(0xFF626B65), fontSize: 10, letterSpacing: 1.3))),
-        ],
-      ),
-    );
-  }
-
-  void _showComingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This feature will be added in a future update.')));
-  }
-
-  void _showAbout(BuildContext context) {
-    showAboutDialog(
-      context: context,
-      applicationName: 'CAR HUNTER',
-      applicationVersion: '0.1.0',
-      children: const [
-        Text('A real-world car discovery game. Scan vehicles, collect points and build your garage.'),
-      ],
-    );
-  }
-}
-
-class _ProfileTile extends StatelessWidget {
-  const _ProfileTile({required this.icon, required this.title, required this.onTap});
-
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      leading: Icon(icon, color: _accent),
-      title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-      trailing: const Icon(Icons.chevron_right, color: _muted),
-      onTap: onTap,
-    );
-  }
-}
-
-class _PageHeader extends StatelessWidget {
-  const _PageHeader({required this.title, required this.subtitle});
-
+class SimplePage extends StatelessWidget {
+  const SimplePage({super.key, required this.title, required this.subtitle, required this.icon});
   final String title;
   final String subtitle;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
-        const SizedBox(height: 6),
-        Text(subtitle, style: const TextStyle(color: _muted, fontSize: 13)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(22),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6),
+      Text(subtitle, style: const TextStyle(color: _muted)),
+      const Spacer(),
+      Center(child: Column(children: [
+        Icon(icon, size: 64, color: const Color(0xFF414A45)),
+        const SizedBox(height: 14),
+        const Text('COMING NEXT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+      ])),
+      const Spacer(),
+    ]),
+  );
 }
