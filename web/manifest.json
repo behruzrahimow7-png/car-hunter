@@ -1,0 +1,9 @@
+{
+  "name": "CAR HUNTER",
+  "short_name": "CAR HUNTER",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "description": "Discover cars, collect points, build your garage."
+}
