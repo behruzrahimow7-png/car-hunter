@@ -157,6 +157,7 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   CameraController? _camera;
   bool _loading = false;
   bool _capturing = false;
+  final List<String> _evidenceFrames = [];
   String? _error;
   String? _lastCapture;
 
@@ -220,26 +221,67 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   Future<void> _scan() async {
     final camera = _camera;
     if (camera == null || !camera.value.isInitialized || _capturing) return;
+
     setState(() => _capturing = true);
     try {
       final image = await camera.takePicture();
       if (!mounted) return;
-      setState(() => _lastCapture = image.path);
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: const Color(0xFF171C19),
-          title: const Text('FRAME CAPTURED'),
-          content: const Text(
-            'The camera module is working. Vehicle recognition is not active yet: CAR HUNTER still needs its trained make/model recognition model. No points were added, so the app will not invent a result.',
+
+      _evidenceFrames.add(image.path);
+      setState(() {
+        _lastCapture = image.path;
+      });
+
+      if (_evidenceFrames.length < 3) {
+        final nextMove = _evidenceFrames.length == 1
+            ? 'Now move slightly to the LEFT or RIGHT and capture another angle.'
+            : 'Now change the angle slightly again and capture the third frame.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('FRAME ${_evidenceFrames.length}/3 SAVED. $nextMove')),
+        );
+      } else {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: const Color(0xFF171C19),
+            title: const Text('SCAN RECEIVED'),
+            content: const Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('3 camera frames captured from slightly different angles.'),
+                SizedBox(height: 12),
+                Text('STATUS: PENDING', style: TextStyle(color: _accent, fontWeight: FontWeight.w900)),
+                SizedBox(height: 8),
+                Text(
+                  'This is evidence collection only. Screen-recapture detection, vehicle recognition, server verification and duplicate checks are not connected yet. No points have been awarded.',
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('GOT IT'),
+              ),
+            ],
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('GOT IT'))],
-        ),
-      );
+        );
+        if (mounted) {
+          setState(() => _evidenceFrames.clear());
+        }
+      }
     } on CameraException catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_friendlyError(error))),
+        );
+      }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Capture failed: $error')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Capture failed: $error')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _capturing = false);
     }
@@ -309,18 +351,32 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
           ),
         ),
         const SizedBox(height: 16),
-        const Text('Point your camera at a vehicle', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        Text(
+          _evidenceFrames.isEmpty
+              ? 'Point your camera at a vehicle'
+              : 'Move slightly for frame ${_evidenceFrames.length + 1}/3',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 6),
-        const Text('Live camera only. Gallery uploads are disabled. Recognition will be added after the vehicle model is connected.', style: TextStyle(color: _muted, fontSize: 12, height: 1.45)),
-        if (_lastCapture != null) ...[
+        Text(
+          _evidenceFrames.isEmpty
+              ? 'Live camera only. Capture three angles to create scan evidence. Gallery uploads are disabled.'
+              : 'Keep the same vehicle in view, then change your position slightly before the next capture.',
+          style: const TextStyle(color: _muted, fontSize: 12, height: 1.45),
+        ),
+        if (_evidenceFrames.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('${_evidenceFrames.length}/3 EVIDENCE FRAMES CAPTURED', style: const TextStyle(color: _accent, fontSize: 11, fontWeight: FontWeight.w800)),
+        ],
+        if (_lastCapture != null && _evidenceFrames.isEmpty) ...[
           const SizedBox(height: 7),
-          const Text('Last frame captured in this session.', style: TextStyle(color: _accent, fontSize: 11)),
+          const Text('Last scan evidence session completed.', style: TextStyle(color: _accent, fontSize: 11)),
         ],
         const SizedBox(height: 14),
         SizedBox(width: double.infinity, child: FilledButton.icon(
           onPressed: ready && !_capturing ? _scan : null,
           icon: _capturing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black)) : const Icon(Icons.center_focus_strong),
-          label: Text(_capturing ? 'CAPTURING...' : 'SCAN VEHICLE'),
+          label: Text(_capturing ? 'CAPTURING...' : _evidenceFrames.isEmpty ? 'START SCAN · 1/3' : 'CAPTURE FRAME · ${_evidenceFrames.length + 1}/3'),
           style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 16)),
         )),
       ]),
