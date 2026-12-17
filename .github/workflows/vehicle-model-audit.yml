@@ -1,18 +1,19 @@
-name: Vehicle model artifact audit
+name: Vehicle model checkpoint conversion audit
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - "tools/inspect_vehicle_model.py"
+      - "tools/convert_vehicle_model.py"
       - ".github/workflows/vehicle-model-audit.yml"
 
 permissions:
   contents: read
 
 jobs:
-  inspect-model:
+  convert-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,9 +22,21 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
 
-      - name: Install ONNX Runtime
-        run: python -m pip install --upgrade pip onnxruntime
+      - name: Install conversion and runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install timm==1.0.22 onnx==1.17.0 onnxruntime==1.20.1 numpy
 
-      - name: Inspect public model artifact
-        run: python tools/inspect_vehicle_model.py
+      - name: Re-export checkpoint and run ONNX inference smoke test
+        run: python tools/convert_vehicle_model.py
+
+      - name: Upload audited ONNX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vehicle-classifier-onnx-audit
+          path: build/vehicle_classifier_fixed.onnx
+          if-no-files-found: error
+          retention-days: 7
