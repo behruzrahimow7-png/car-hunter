@@ -63,3 +63,28 @@ Do not ship this model in CAR HUNTER while the app is planned to earn advertisin
 4. Do not award points until the prediction passes validation. Keep evidence pending when offline.
 5. Treat make/model/year recognition and identifying one exact physical car as separate problems.
 6. Do not use license plates as a mandatory identity key. Prefer privacy-preserving visual fingerprints with server-side duplicate review and conservative thresholds.
+
+
+## Real-image evaluation tool
+
+A local evaluation runner is available at `tools/evaluate_vehicle_model.py`. It runs the exported ONNX model against a labeled image folder and reports top-1/top-5 accuracy overall and per class.
+
+The test set is intentionally not committed to this repository. Use images you have permission to use, keep a held-out split that was not used for training, and create a CSV with these exact columns:
+
+```csv
+filename,label
+car_001.jpg,Toyota Camry 2015
+car_002.jpg,BMW 3 Series 2012
+```
+
+Example command (after downloading and extracting the temporary GitHub Actions artifact and obtaining the source mapping CSV):
+
+```bash
+python tools/evaluate_vehicle_model.py \
+  --model build/vehicle_classifier_fixed.onnx \
+  --mapping build/class_mapping.csv \
+  --images-dir test_images \
+  --labels-csv test_labels.csv
+```
+
+The label text must match the model mapping exactly. The script uses the model card's documented RGB resize and ImageNet normalization. Missing or unreadable images are listed in the JSON report. A tiny or unrepresentative test set is not sufficient evidence for automatic scoring; report the number of examples and results by vehicle class, lighting and viewpoint before making a release decision.
