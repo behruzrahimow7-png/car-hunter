@@ -155,7 +155,7 @@ class ScannerScreen extends StatefulWidget {
 
 class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserver {
   CameraController? _camera;
-  bool _loading = true;
+  bool _loading = false;
   bool _capturing = false;
   String? _error;
   String? _lastCapture;
