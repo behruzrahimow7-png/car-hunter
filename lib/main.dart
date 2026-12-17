@@ -296,7 +296,7 @@ class _PrimaryAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
           child: Row(
             children: [
-              const Icon(Icons.center_focus_strong, color: Colors.black, size: 28),
+              Icon(icon, color: Colors.black, size: 28),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
