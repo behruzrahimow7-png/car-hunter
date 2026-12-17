@@ -14,7 +14,7 @@ This repository now contains the first Flutter app scaffold with a dark, minimal
 
 ## Run locally
 
-Install Flutter, then run:
+Install Flutter. Because this repository starts with shared Flutter source, generate the native iOS and Android project folders once, then run:
 
 ```bash
 flutter pub get
